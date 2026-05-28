@@ -6,9 +6,7 @@ const requireAuth = (req, res, next) => {
 };
 
 const redirectIfAuth = (req, res, next) => {
-  if (req.session && req.session.userId) {
-    return res.redirect('/dashboard');
-  }
+  // Don't block API routes - just pass through
   next();
 };
 

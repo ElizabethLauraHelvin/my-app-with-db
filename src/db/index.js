@@ -16,6 +16,19 @@ const pool = new Pool(
 const initDB = async () => {
   const client = await pool.connect();
   try {
+    // Session table required by connect-pg-simple
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS "session" (
+        "sid" varchar NOT NULL COLLATE "default",
+        "sess" json NOT NULL,
+        "expire" timestamp(6) NOT NULL,
+        CONSTRAINT "session_pkey" PRIMARY KEY ("sid")
+      );
+    `);
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS "IDX_session_expire" ON "session" ("expire");
+    `);
+
     await client.query(`
       CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
@@ -27,7 +40,9 @@ const initDB = async () => {
         avatar_color VARCHAR(20) DEFAULT '#f9a8d4',
         created_at TIMESTAMP DEFAULT NOW()
       );
+    `);
 
+    await client.query(`
       CREATE TABLE IF NOT EXISTS todos (
         id SERIAL PRIMARY KEY,
         user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
@@ -38,7 +53,9 @@ const initDB = async () => {
         due_date DATE,
         created_at TIMESTAMP DEFAULT NOW()
       );
+    `);
 
+    await client.query(`
       CREATE TABLE IF NOT EXISTS wishlist (
         id SERIAL PRIMARY KEY,
         user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
@@ -50,7 +67,9 @@ const initDB = async () => {
         is_fulfilled BOOLEAN DEFAULT FALSE,
         created_at TIMESTAMP DEFAULT NOW()
       );
+    `);
 
+    await client.query(`
       CREATE TABLE IF NOT EXISTS diary (
         id SERIAL PRIMARY KEY,
         user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
@@ -62,6 +81,7 @@ const initDB = async () => {
         updated_at TIMESTAMP DEFAULT NOW()
       );
     `);
+
     console.log('✨ Database tables initialized!');
   } finally {
     client.release();
